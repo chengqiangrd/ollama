@@ -456,6 +456,17 @@ describe("Onboarding", () => {
     expect(html).toContain('id="integration-chatgpt"');
   });
 
+  it("uses distinct catalog labels for Claude Desktop and Claude Code", () => {
+    const html = renderToStaticMarkup(
+      <ConnectAppsScreen initialIntegrations={appsIntegrations(true)} />,
+    );
+
+    expect(html).toContain(">Claude Code (Desktop)</p>");
+    expect(html).toContain(">Claude Code</span>");
+    expect(html).toContain("Use Ollama models in Claude Desktop");
+    expect(html).toContain('aria-label="Copy Claude Code command"');
+  });
+
   it("shows initial Claude recovery guidance without error styling", () => {
     const html = renderToStaticMarkup(
       <ConnectAppsScreen
@@ -685,7 +696,7 @@ function appsIntegrations(claudeInstalled: boolean): IntegrationStatuses {
   return [
     {
       id: "claude-desktop",
-      name: "Claude",
+      name: "Claude Code (Desktop)",
       description: "Use Ollama models in Claude Desktop",
       installed: claudeInstalled,
     },
