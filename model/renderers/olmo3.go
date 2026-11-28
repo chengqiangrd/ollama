@@ -31,10 +31,8 @@ func (r *Olmo3Renderer) Render(messages []api.Message, tools []api.Tool, _ *api.
 	var systemMessage *api.Message
 	filteredMessages := make([]api.Message, 0, len(messages))
 	for i, message := range messages {
-		if message.Role == "system" {
-			if systemMessage == nil {
-				systemMessage = &messages[i]
-			}
+		if message.Role == "system" && systemMessage == nil {
+			systemMessage = &messages[i]
 			continue
 		}
 		filteredMessages = append(filteredMessages, message)
@@ -85,8 +83,8 @@ func (r *Olmo3Renderer) Render(messages []api.Message, tools []api.Tool, _ *api.
 		lastMessage := i == len(filteredMessages)-1
 
 		switch message.Role {
-		case "user":
-			sb.WriteString("<|im_start|>user\n")
+		case "user", "system":
+			sb.WriteString("<|im_start|>" + message.Role + "\n")
 			sb.WriteString(message.Content)
 			sb.WriteString("<|im_end|>\n")
 

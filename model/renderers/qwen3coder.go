@@ -85,18 +85,17 @@ type Qwen3CoderRenderer struct{}
 func (r *Qwen3CoderRenderer) Render(messages []api.Message, tools []api.Tool, _ *api.ThinkValue) (string, error) {
 	var sb strings.Builder
 
-	// filter out system messages and choose the first (if any) to win
+	// Hoist the first system message as the header and render the rest in order.
 	var systemMessage string
+	var haveSystemMessage bool
 	var filteredMessages []api.Message
 	for _, message := range messages {
-		if message.Role != "system" {
-			filteredMessages = append(filteredMessages, message)
+		if message.Role == "system" && !haveSystemMessage {
+			systemMessage = message.Content
+			haveSystemMessage = true
 			continue
 		}
-
-		if systemMessage == "" {
-			systemMessage = message.Content
-		}
+		filteredMessages = append(filteredMessages, message)
 	}
 
 	if systemMessage != "" || len(tools) > 0 {
