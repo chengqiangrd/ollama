@@ -219,7 +219,7 @@ curl -X POST http://localhost:11434/v1/chat/completions \
 - [x] Vision
 - [x] Tools
 - [x] Reasoning/thinking control (for thinking models)
-- [ ] Logprobs
+- [x] Logprobs (on supported models)
 
 #### Supported request fields
 
@@ -238,6 +238,9 @@ curl -X POST http://localhost:11434/v1/chat/completions \
 - [x] `stream`
 - [x] `stream_options`
   - [x] `include_usage`
+- [x] `logprobs`
+- [x] `top_logprobs`
+- [x] `keep_alive` (Ollama extension)
 - [x] `temperature`
 - [x] `top_p`
 - [x] `max_tokens`
@@ -249,6 +252,10 @@ curl -X POST http://localhost:11434/v1/chat/completions \
 - [ ] `logit_bias`
 - [ ] `user`
 - [ ] `n`
+
+Set `logprobs: true` to request token log probabilities on a supported model. Set `top_logprobs` to include alternative tokens. When present, token scores are in `choices[0].logprobs.content` in a regular response or in individual streaming chunks. Some chunks have no token scores or no choices.
+
+`keep_alive` is an Ollama extension that controls how long the model stays loaded after the request. With the OpenAI Python client, pass it as `extra_body={"keep_alive": "10m"}`.
 
 `reasoning_effort` and `reasoning.effort` control model thinking. Use `/api/show` to discover each model's supported values and default. When a model uses its metadata to resolve named levels, supported names are applied exactly and unsupported names resolve to the model default. Boolean-only models that support enabling thinking map recognized compatibility efforts to `true`, while `"none"` requests `false`. Models without metadata retain the existing compatibility aliases: `"minimal"` maps to `"low"`, and `"xhigh"` or `"ultra"` map to `"max"`. GPT-OSS keeps its existing OpenAI compatibility conversion: `"minimal"` uses `"low"`, `"xhigh"` or `"ultra"` use `"high"`, and `"none"` uses `"low"` because GPT-OSS cannot disable thinking.
 
