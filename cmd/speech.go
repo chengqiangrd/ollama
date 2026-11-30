@@ -187,7 +187,12 @@ func speechPieces(ctx context.Context, r io.Reader) <-chan string {
 // now: after the last paragraph break or sentence end, once a paragraph or at
 // least minSpeechPiece characters have arrived. It returns 0 to wait.
 func speechCut(text string) int {
-	para := strings.LastIndex(text, "\n\n")
+	// As in speechChunks, a newline may be LF or CRLF. Keep the cut
+	// in the original text, before the first newline of the break.
+	para := max(strings.LastIndex(text, "\n\n"), strings.LastIndex(text, "\n\r\n"))
+	if para > 0 && text[para-1] == '\r' {
+		para--
+	}
 	cut := max(para, lastSentenceEnd(text))
 	if para > 0 || (cut > 0 && utf8.RuneCountInString(text[:cut]) >= minSpeechPiece) {
 		return cut

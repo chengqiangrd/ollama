@@ -20,6 +20,11 @@ func TestSpeechCut(t *testing.T) {
 	}{
 		{"Too short to say yet. ", 0},
 		{"Heading\n\nBody", 7},
+		{"标题\r\n\r\nBody", len("标题")},
+		{"标题\n\r\nBody", len("标题")},
+		{"标题\r\n\nBody", len("标题")},
+		{"Heading\r\nBody", 0},
+		{"First\n\nHeading\r\n\r\nBody", len("First\n\nHeading")},
 		{long + "And then", len(long) - 1},
 		{"no sentence end yet " + strings.Repeat("words ", 20), 0},
 	} {
@@ -52,6 +57,55 @@ func TestSpeechPiecesStream(t *testing.T) {
 	}
 	if !slices.Equal(rest, []string{"Unfinished tail"}) {
 		t.Errorf("rest = %q", rest)
+	}
+}
+
+func TestSpeechPiecesStreamsParagraphs(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		first, second string
+	}{
+		{"LF", "标题\n", "\nBody"},
+		{"CRLF", "标题\r\n\r", "\nBody"},
+		{"LF then CRLF", "标题\n\r", "\nBody"},
+		{"CRLF then LF", "标题\r\n", "\nBody"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, w := io.Pipe()
+			defer r.Close()
+			defer w.Close()
+			pieces := speechPieces(t.Context(), r)
+			written := make(chan error, 1)
+			go func() {
+				_, err := io.WriteString(w, tc.first)
+				if err == nil {
+					_, err = io.WriteString(w, tc.second)
+				}
+				written <- err
+			}()
+
+			select {
+			case piece := <-pieces:
+				if piece != "标题" {
+					t.Fatalf("first piece = %q, want 标题", piece)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("completed paragraph was not emitted before EOF")
+			}
+			if err := <-written; err != nil {
+				t.Fatal(err)
+			}
+			if err := w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			var rest []string
+			for piece := range pieces {
+				rest = append(rest, piece)
+			}
+			if !slices.Equal(rest, []string{"Body"}) {
+				t.Errorf("remaining pieces = %q, want [Body]", rest)
+			}
+		})
 	}
 }
 
